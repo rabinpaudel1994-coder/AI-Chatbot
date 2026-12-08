@@ -1,0 +1,61 @@
+model AssistantSettings {
+  id                   String   @id @default("singleton")
+  enabled              Boolean  @default(false)
+  botName              String   @default("Digital Solution AI")
+  greeting             String   @default("Namaste! I can help you choose the right AI course or training. What would you like to learn?")
+  instructions         String? // extra guidance from the admin (tone, offers to mention, things to avoid)
+  model                String? // Gemini model id; empty = the default flash model
+  dailyLimit           Int      @default(800) // visitor messages per day across the site
+  perVisitorLimit      Int      @default(30) // messages per visitor per day
+  maxReplyTokens       Int      @default(700)
+  includeCatalog       Boolean  @default(true) // live courses, events and paths in the knowledge
+  tutorPerLearnerDaily Int      @default(20) // AI tutor (switch aiTutor): questions per learner per Nepal day
+  tutorDailyLimit      Int      @default(1500) // AI tutor questions per day across the site
+  usdPerMillionIn      Float? // optional model prices, only to show an estimated cost in admin
+  usdPerMillionOut     Float?
+  updatedAt            DateTime @updatedAt
+}
+
+model ChatSession {
+  id        String        @id @default(cuid())
+  visitorId String
+  studentId String?
+  page      String?
+  lang      String?
+  leadId    String?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  messages  ChatMessage[]
+
+  @@index([visitorId, createdAt])
+  @@index([createdAt])
+  @@index([updatedAt])
+}
+
+model ChatMessage {
+  id        String      @id @default(cuid())
+  sessionId String
+  session   ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  role      String // user | assistant
+  content   String
+  tokensIn  Int?
+  tokensOut Int?
+  createdAt DateTime    @default(now())
+
+  @@index([sessionId, createdAt])
+  @@index([role, createdAt])
+}
+
+model KnowledgeEntry {
+  id        String   @id @default(cuid())
+  title     String
+  content   String
+  category  String?
+  active    Boolean  @default(true)
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([active, order])
+}
+
